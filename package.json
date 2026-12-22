@@ -3,7 +3,9 @@
   "private": true,
   "description": "The Utopia Citizenship Office: issues the Citizen Card, a W3C credential with selective disclosure, over DIDComm v2",
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "db": "docker compose up -d mongo",
     "dev": "tsx server.ts",
@@ -13,7 +15,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@utopia/didcomm-kit": "file:../utopia-didcomm-kit",
+    "@cognitive-proof/didcomm-kit": "0.2.0",
     "better-auth": "1.7.31",
     "express": "5.3.0",
     "mongodb": "7.10.1",
@@ -24,6 +26,7 @@
     "tsx": "^4.20.0"
   },
   "devDependencies": {
+    "@cognitive-proof/didcomm-test-wallet": "0.2.0",
     "@types/express": "^5.0.0",
     "@types/node": "^22.19.0",
     "@types/qrcode": "^1.5.5",

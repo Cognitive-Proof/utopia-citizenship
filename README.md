@@ -6,12 +6,13 @@ DIDComm v2. The holder can later show one field of it, such as the citizen numbe
 **Citizenship is self-declared.** The office asks for a name, a date of birth and a photo, checks none of them, and
 says so on the site and on the card.
 
-Issuing, DIDComm and the status list come from [`@utopia/didcomm-kit`](../utopia-didcomm-kit); accounts from Better
+Issuing, DIDComm and the status list come from [`@cognitive-proof/didcomm-kit`](https://github.com/Cognitive-Proof/utopia-didcomm-kit); accounts from Better
 Auth; pages from Next.js. One process serves them all.
 
 ## Run it
 
-The kit must sit next to this repo, installed and built (`npm install && npm run build` in `../utopia-didcomm-kit`).
+`NODE_AUTH_TOKEN` must hold a GitHub token (classic) with `read:packages` when you run `npm install`: the DIDComm kit is a
+private package on GitHub Packages ([.npmrc](.npmrc)).
 
 ```bash
 npm install
@@ -25,7 +26,7 @@ Make an account, choose **Get your Citizen Card**, and scan the code with a wall
 invitation link and use the kit's wallet:
 
 ```bash
-npx utopia-wallet accept "<invitation link>"
+npx didcomm-test-wallet accept "<invitation link>"
 ```
 
 ## Settings
@@ -86,8 +87,8 @@ database of its own. Stop `npm run dev` first: Next allows one development serve
 
 ## Docker
 
-The kit is a build context of its own:
+The kit is a private package, so the build needs the token, as a secret that stays out of the image:
 
 ```bash
-docker build --build-context kit=../utopia-didcomm-kit -t utopia-citizenship .
+docker build --secret id=NODE_AUTH_TOKEN,env=NODE_AUTH_TOKEN -t utopia-citizenship .
 ```

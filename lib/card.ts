@@ -4,8 +4,8 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { type StatusEntry, VC_V2 } from '@utopia/didcomm-kit'
-import { createShapeCheck } from '@utopia/didcomm-kit/shacl'
+import { type StatusEntry, VC_V2 } from '@cognitive-proof/didcomm-kit'
+import { createShapeCheck } from '@cognitive-proof/didcomm-kit/shacl'
 
 import type { CardClaims } from './db'
 

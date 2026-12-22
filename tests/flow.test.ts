@@ -7,8 +7,8 @@ import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
-import { createAgent, credentialsOf, type PresentationResult, readStatus, type UtopiaAgent, verifyCredential, verifyPresentation } from '@utopia/didcomm-kit'
-import { createWallet, type Wallet } from '@utopia/didcomm-kit/wallet'
+import { createAgent, credentialsOf, type PresentationResult, readStatus, type KitAgent, verifyCredential, verifyPresentation } from '@cognitive-proof/didcomm-kit'
+import { createWallet, type Wallet } from '@cognitive-proof/didcomm-test-wallet'
 import express from 'express'
 import { MongoClient } from 'mongodb'
 import { afterAll, beforeAll, expect, test, vi } from 'vitest'
@@ -96,7 +96,7 @@ async function signUp(name: string) {
 }
 
 // Someone who asks for a card: another service, such as Utopia ID
-let verifier: UtopiaAgent
+let verifier: KitAgent
 let stopVerifier: () => Promise<void>
 const results: PresentationResult[] = []
 async function startVerifier() {
