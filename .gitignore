@@ -1,0 +1,9 @@
+node_modules
+.next
+next-env.d.ts
+*.tsbuildinfo
+# Development keys
+data/
+.env
+.env.local
+.DS_Store
