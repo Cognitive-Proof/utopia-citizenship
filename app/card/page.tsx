@@ -25,7 +25,7 @@ function Card() {
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
-    if (!session) return
+    if (!session || !id) return
     let stop = false
     let timer: ReturnType<typeof setTimeout>
     const tick = async () => {
@@ -55,7 +55,7 @@ function Card() {
     if (invitation) void QRCode.toDataURL(invitation, { width: 560, margin: 1, errorCorrectionLevel: 'L' }).then(setQr)
   }, [invitation])
 
-  if (missing) {
+  if (!id || missing) {
     return (
       <div className="narrow">
         <h1>No such card</h1>
