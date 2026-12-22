@@ -1,0 +1,11 @@
+node_modules
+.next
+data
+.git
+.env
+*.log
+tsconfig.tsbuildinfo
+
+tests
+vitest.config.ts
+README.md
