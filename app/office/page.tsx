@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { type FormEvent, useState } from 'react'
 
 import { STATE_LABELS } from '../citizen-card'
 
@@ -22,6 +22,8 @@ export default function OfficePage() {
   const [cards, setCards] = useState<OfficeCard[]>([])
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [revoking, setRevoking] = useState<OfficeCard | null>(null)
+  const [reason, setReason] = useState('')
 
   async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
     const res = await fetch(path, { ...init, headers: { ...init.headers, authorization: `Bearer ${token}` } })
@@ -47,9 +49,9 @@ export default function OfficePage() {
       setOpen(true)
     })
   }
-  const revoke = (card: OfficeCard) => {
-    const reason = window.prompt(`Revoke ${card.name}'s card (${card.citizen_number})? This can't be undone.\n\nReason, for the office's records:`)
-    if (reason === null) return
+  const revoke = (event: FormEvent) => {
+    event.preventDefault()
+    const card = revoking!
     void attempt(async () => {
       const updated = await call<OfficeCard>(`/api/office/cards/${card.id}/revoke`, {
         method: 'POST',
@@ -57,6 +59,7 @@ export default function OfficePage() {
         body: JSON.stringify({ reason }),
       })
       setCards((all) => all.map((c) => (c.id === updated.id ? updated : c)))
+      setRevoking(null)
     })
   }
 
@@ -123,7 +126,7 @@ export default function OfficePage() {
                   </td>
                   <td>
                     {card.state !== 'revoked' && (
-                      <button type="button" className="button button-danger" disabled={busy} onClick={() => revoke(card)}>
+                      <button type="button" className="button button-danger" disabled={busy} onClick={() => (setReason(''), setRevoking(card))}>
                         Revoke
                       </button>
                     )}
@@ -133,6 +136,23 @@ export default function OfficePage() {
             </tbody>
           </table>
         </div>
+      )}
+      {revoking && (
+        <dialog className="ask" ref={(d) => { if (d && !d.open) d.showModal() }} onClose={() => setRevoking(null)} aria-labelledby="ask-title">
+          <form className="form" onSubmit={revoke}>
+            <h2 id="ask-title">Revoke {revoking.name}’s card?</h2>
+            <p className="muted">{revoking.citizen_number}. This can’t be undone.</p>
+            <label>
+              Reason, for the office’s records
+              <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} autoFocus />
+            </label>
+            {error && <p className="error" role="alert">{error}</p>}
+            <div className="ask-buttons">
+              <button className="button button-danger" disabled={busy}>Revoke card</button>
+              <button type="button" className="button button-ghost" onClick={() => setRevoking(null)}>Cancel</button>
+            </div>
+          </form>
+        </dialog>
       )}
     </>
   )

@@ -14,10 +14,9 @@ FROM node:22-bookworm-slim AS build
 COPY --from=kit-build /utopia-didcomm-kit /utopia-didcomm-kit
 WORKDIR /app
 COPY package.json package-lock.json ./
-# Without the scripts: npm would build the kit again, and its build tools are gone
-RUN npm ci --ignore-scripts
+RUN npm ci
 COPY . .
-RUN npx next build && npm prune --omit=dev --ignore-scripts
+RUN npx next build && npm prune --omit=dev
 
 FROM node:22-bookworm-slim
 WORKDIR /app

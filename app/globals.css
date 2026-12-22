@@ -773,3 +773,26 @@ tr:last-child td {
     height: auto;
   }
 }
+
+/* The office asks before it revokes */
+.ask {
+  margin: auto;
+  width: min(440px, calc(100vw - 32px));
+  padding: 24px;
+  border: 0;
+  border-radius: 12px;
+  box-shadow: 0 24px 64px rgb(0 0 0 / 30%);
+}
+
+.ask::backdrop {
+  background: rgb(14 32 25 / 55%);
+}
+
+.ask h2 {
+  margin: 0;
+}
+
+.ask-buttons {
+  display: flex;
+  gap: 12px;
+}
