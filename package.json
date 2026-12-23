@@ -1,5 +1,6 @@
 {
   "name": "utopia-citizenship",
+  "license": "Apache-2.0",
   "private": true,
   "description": "The Utopia Citizenship Office: issues the Citizen Card, a W3C credential with selective disclosure, over DIDComm v2",
   "type": "module",
