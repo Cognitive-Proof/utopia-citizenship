@@ -47,6 +47,8 @@ export const config = {
   issuer: {
     privateKeyPem: issuerKey(),
     ...(process.env.ISSUER_CERTS ? { certificatesPem: pem(process.env.ISSUER_CERTS) } : {}),
+    // Every key we have had, and the next one: a JWKS, from utopia-world's deploy/certify.sh
+    ...(process.env.PUBLISHED_KEYS ? { publishedKeys: JSON.parse(process.env.PUBLISHED_KEYS).keys } : {}),
     ...(process.env.ISSUER_DID ? { did: process.env.ISSUER_DID } : {}),
   },
 }

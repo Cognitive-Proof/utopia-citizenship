@@ -1,7 +1,7 @@
 // The Citizenship Office: applications, cards and revocation, over the kit's DIDComm agent and status list.
 import { createHash, timingSafeEqual } from 'node:crypto'
 
-import { createAgent, createStatusList, didWebUrl, type StateEvent } from '@cognitive-proof/didcomm-kit'
+import { createAgent, createStatusList, didWebUrl, type StateEvent } from '@cognitiveproof/didcomm-kit'
 import type { Express } from 'express'
 
 import { type Application, cardCredential, checkCard, claimsFor, contexts } from './card'
