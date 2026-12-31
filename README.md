@@ -6,13 +6,11 @@ DIDComm v2. The holder can later show one field of it, such as the citizen numbe
 **Citizenship is self-declared.** The office asks for a name, a date of birth and a photo, checks none of them, and
 says so on the site and on the card.
 
-Issuing, DIDComm and the status list come from [`@cognitive-proof/didcomm-kit`](https://github.com/Cognitive-Proof/utopia-didcomm-kit); accounts from Better
+Issuing, DIDComm and the status list come from [`@cognitiveproof/didcomm-kit`](https://github.com/Cognitive-Proof/utopia-didcomm-kit); accounts from Better
 Auth; pages from Next.js. One process serves them all.
 
 ## Run it
 
-`NODE_AUTH_TOKEN` must hold a GitHub token (classic) with `read:packages` when you run `npm install`: the DIDComm kit is a
-private package on GitHub Packages ([.npmrc](.npmrc)).
 
 ```bash
 npm install
@@ -40,6 +38,7 @@ npx didcomm-test-wallet accept "<invitation link>"
 | `WALLET_KEY` | Encrypts the office's DIDComm keys in the database, 16+ characters. Changing it makes them unreadable |
 | `ISSUER_KEY` | P-256 signing key: a file's path, or the PEM itself |
 | `ISSUER_CERTS` | Its certificate chain, leaf first: path or PEM. Published as `x5c` in the DID document |
+| `PUBLISHED_KEYS` | Every public key the office has had, and the next one, as a JWKS: the DID document lists them all, so cards signed with an old key still verify. `ISSUER_KEY` must be one of them. Without it, only `ISSUER_KEY` is listed |
 | `ISSUER_DID` | Only to issue under another did:web than `PUBLIC_URL`'s, in local runs |
 | `ADMIN_TOKEN` | Opens `/office`, 24+ characters. Without it the office page is off |
 | `DATA_DIR` | Where the development key goes. Default `data` |
@@ -90,5 +89,5 @@ database of its own. Stop `npm run dev` first: Next allows one development serve
 The kit is a private package, so the build needs the token, as a secret that stays out of the image:
 
 ```bash
-docker build --secret id=NODE_AUTH_TOKEN,env=NODE_AUTH_TOKEN -t utopia-citizenship .
+docker build -t utopia-citizenship .
 ```

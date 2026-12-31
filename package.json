@@ -16,7 +16,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@cognitive-proof/didcomm-kit": "0.2.0",
+    "@cognitiveproof/didcomm-kit": "0.4.0",
     "better-auth": "1.7.31",
     "express": "5.3.0",
     "mongodb": "7.10.1",
@@ -27,7 +27,7 @@
     "tsx": "^4.20.0"
   },
   "devDependencies": {
-    "@cognitive-proof/didcomm-test-wallet": "0.2.0",
+    "@cognitiveproof/didcomm-test-wallet": "0.4.0",
     "@types/express": "^5.0.0",
     "@types/node": "^22.19.0",
     "@types/qrcode": "^1.5.5",
