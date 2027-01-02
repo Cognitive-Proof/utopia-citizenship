@@ -9,6 +9,7 @@ import path from 'node:path'
 
 import { createAgent, credentialsOf, type PresentationResult, readStatus, type KitAgent, verifyCredential, verifyPresentation } from '@cognitiveproof/didcomm-kit'
 import { createWallet, type Wallet } from '@cognitiveproof/didcomm-test-wallet'
+import { Ajv2020 } from 'ajv/dist/2020.js'
 import express from 'express'
 import { MongoClient } from 'mongodb'
 import { afterAll, beforeAll, expect, test, vi } from 'vitest'
@@ -233,6 +234,41 @@ test('revoking needs the token, and shows in the published list', async () => {
   expect(await revoked.json()).toMatchObject({ state: 'revoked', revokedReason: 'Lost wallet' })
   expect(await statusOf()).toBe(true)
   expect(await ada.state(first.id)).toBe('revoked')
+})
+
+test('a revoked card has a signed date, and only a revoked one', async () => {
+  const ajv = new Ajv2020({ allowUnionTypes: true })
+  ajv.addSchema(JSON.parse(readFileSync('tests/card-evidence.schema.json', 'utf8')), 'cards')
+  const fits = ajv.getSchema('cards#/$defs/revocationDate')!
+  const card = await (await signUp('grace')).apply('Grace')
+  const db = new MongoClient(`${mongoBase}/${dbName}`)
+  const index = String((await db.db().collection<{ _id: string; statusIndex: number }>('cards').findOne({ _id: card.id }))!.statusIndex)
+  await db.close()
+  const url = `${site}/status/1/dates/${index}`
+  const isRevoked = async () => readStatus((await (await fetch(`${site}/status/1`)).json()) as any, index)
+  const missing = async (address: string) => {
+    const response = await fetch(address)
+    expect([response.status, response.headers.get('access-control-allow-origin')]).toEqual([404, '*'])
+  }
+  expect(await isRevoked()).toBe(false)
+  for (const address of [url, `${site}/status/1/dates`, `${site}/status/1/dates/x`, `${site}/status/2`]) await missing(address)
+
+  const asked = Date.now()
+  await fetch(`${site}/api/office/cards/${card.id}/revoke`, { method: 'POST', headers: { authorization: `Bearer ${adminToken}`, 'content-type': 'application/json' }, body: JSON.stringify({ reason: 'Stolen phone' }) })
+  expect(await isRevoked()).toBe(true)
+  const response = await fetch(url)
+  expect(response.status).toBe(200)
+  expect(response.headers.get('content-type')).toContain('application/vc')
+  expect(response.headers.get('access-control-allow-origin')).toBe('*')
+  const date = (await response.json()) as any
+  expect(await verifyCredential(date, verifier.documentLoader)).toEqual({ verified: true })
+  // The schema wants https, as in production
+  expect(fits(JSON.parse(JSON.stringify(date).replaceAll(site, 'https://citizens.example'))), JSON.stringify(fits.errors)).toBe(true)
+  expect(date).toMatchObject({ id: url, issuer: `did:web:localhost%3A${port}`, proof: { cryptosuite: 'ecdsa-rdfc-2019' } })
+  // Nor anything about whose it is, or why
+  expect(date.credentialSubject).toEqual({ id: `${site}/status/1`, type: 'RevocationDate', statusListIndex: index, revokedAt: expect.any(String) })
+  expect(Date.parse(date.credentialSubject.revokedAt)).toBeGreaterThanOrEqual(asked)
+  expect(Date.parse(date.credentialSubject.revokedAt)).toBeLessThan(Date.now() + 3000)
 })
 
 test('the DID document has the certificate chain, and the published files are there', async () => {

@@ -56,6 +56,8 @@ With `NODE_ENV=production` the office doesn't start without `PUBLIC_URL`, `BETTE
 | `GET /api/office/cards`, `POST /api/office/cards/:id/revoke` | Bearer `ADMIN_TOKEN` |
 | `/didcomm` | The DIDComm v2 endpoint. Responses are held, so the host's request timeout must allow for that |
 | `/.well-known/did.json` | The did:web document, with the certificate chain |
+| `/status/1` | The status list: which cards are revoked. Each card names its place in it |
+| `/status/1/dates/:index` | When the card at that place was revoked, signed at that moment. 404 if it wasn't. It doesn't say whose card, or why |
 | `/contexts/…`, `/shapes/…` | The published files of `vocab/`, never changed once published: a new version gets new URLs |
 | `/api/issuer` | The credential's type, context, shapes and issuer, and where the rest is |
 | `/health` | `ok` |
