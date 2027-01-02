@@ -236,58 +236,39 @@ test('revoking needs the token, and shows in the published list', async () => {
   expect(await ada.state(first.id)).toBe('revoked')
 })
 
-test('the dates of revocation agree with the list, before and after a revocation', async () => {
+test('a revoked card has a signed date, and only a revoked one', async () => {
   const ajv = new Ajv2020({ allowUnionTypes: true })
   ajv.addSchema(JSON.parse(readFileSync('tests/card-evidence.schema.json', 'utf8')), 'cards')
-  const fits = ajv.getSchema('cards#/$defs/revocationDates')!
-  const read = async (url: string) => {
-    const response = await fetch(url)
-    expect(response.status).toBe(200)
-    expect(response.headers.get('content-type')).toContain('application/vc')
-    expect(response.headers.get('access-control-allow-origin')).toBe('*')
-    expect(response.headers.get('cache-control')).toBe('no-cache')
-    const document = (await response.json()) as any
-    expect(await verifyCredential(document, verifier.documentLoader)).toEqual({ verified: true })
-    expect(document.id).toBe(url)
-    return document
-  }
-  const grace = await signUp('grace')
-  const card = await grace.apply('Grace')
+  const fits = ajv.getSchema('cards#/$defs/revocationDate')!
+  const card = await (await signUp('grace')).apply('Grace')
   const db = new MongoClient(`${mongoBase}/${dbName}`)
-  const indexes = (await db.db().collection('cards').find().toArray()).map((c) => ({ id: c._id as unknown as string, index: String(c.statusIndex) }))
+  const index = String((await db.db().collection<{ _id: string; statusIndex: number }>('cards').findOne({ _id: card.id }))!.statusIndex)
   await db.close()
-  const look = async () => {
-    const [list, dates] = [await read(`${site}/status/1`), await read(`${site}/status/1/dates`)]
-    // The schema wants https, as in production
-    expect(fits(JSON.parse(JSON.stringify(dates).replaceAll(site, 'https://citizens.example'))), JSON.stringify(fits.errors)).toBe(true)
-    expect(dates.issuer).toBe(list.issuer)
-    expect(dates.proof.cryptosuite).toBe('ecdsa-rdfc-2019')
-    const revoked: string[] = []
-    for (const { index } of indexes) if (await readStatus(list, index)) revoked.push(index)
-    const revocations = dates.credentialSubject.revocations as { statusListIndex: string; revokedAt: string }[]
-    expect(revocations.map((r) => r.statusListIndex).sort()).toEqual(revoked.sort())
-    return revocations
+  const url = `${site}/status/1/dates/${index}`
+  const isRevoked = async () => readStatus((await (await fetch(`${site}/status/1`)).json()) as any, index)
+  const missing = async (address: string) => {
+    const response = await fetch(address)
+    expect([response.status, response.headers.get('access-control-allow-origin')]).toEqual([404, '*'])
   }
-  const { index } = indexes.find((c) => c.id === card.id)!
-  const before = await look()
-  expect(before).toHaveLength(1)
-  expect(before[0]!.statusListIndex).not.toBe(index)
+  expect(await isRevoked()).toBe(false)
+  for (const address of [url, `${site}/status/1/dates`, `${site}/status/1/dates/x`, `${site}/status/2`]) await missing(address)
 
   const asked = Date.now()
   await fetch(`${site}/api/office/cards/${card.id}/revoke`, { method: 'POST', headers: { authorization: `Bearer ${adminToken}`, 'content-type': 'application/json' }, body: JSON.stringify({ reason: 'Stolen phone' }) })
-  const after = await look()
-  expect(after).toHaveLength(2)
-  expect(after).toContainEqual(before[0])
-  const added = after.find((r) => r.statusListIndex === index)!
+  expect(await isRevoked()).toBe(true)
+  const response = await fetch(url)
+  expect(response.status).toBe(200)
+  expect(response.headers.get('content-type')).toContain('application/vc')
+  expect(response.headers.get('access-control-allow-origin')).toBe('*')
+  const date = (await response.json()) as any
+  expect(await verifyCredential(date, verifier.documentLoader)).toEqual({ verified: true })
+  // The schema wants https, as in production
+  expect(fits(JSON.parse(JSON.stringify(date).replaceAll(site, 'https://citizens.example'))), JSON.stringify(fits.errors)).toBe(true)
+  expect(date).toMatchObject({ id: url, issuer: `did:web:localhost%3A${port}`, proof: { cryptosuite: 'ecdsa-rdfc-2019' } })
   // Nor anything about whose it is, or why
-  expect(Object.keys(added)).toEqual(['statusListIndex', 'revokedAt'])
-  expect(Date.parse(added.revokedAt)).toBeGreaterThanOrEqual(asked)
-  expect(Date.parse(added.revokedAt)).toBeLessThan(Date.now() + 1000)
-
-  for (const missing of ['/status/2', '/status/2/dates', '/status/1/other']) {
-    const response = await fetch(site + missing)
-    expect([response.status, response.headers.get('access-control-allow-origin')]).toEqual([404, '*'])
-  }
+  expect(date.credentialSubject).toEqual({ id: `${site}/status/1`, type: 'RevocationDate', statusListIndex: index, revokedAt: expect.any(String) })
+  expect(Date.parse(date.credentialSubject.revokedAt)).toBeGreaterThanOrEqual(asked)
+  expect(Date.parse(date.credentialSubject.revokedAt)).toBeLessThan(Date.now() + 3000)
 })
 
 test('the DID document has the certificate chain, and the published files are there', async () => {

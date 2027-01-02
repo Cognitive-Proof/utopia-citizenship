@@ -111,15 +111,17 @@ app.use('/status', (_req, res, next) => {
   res.set('Access-Control-Allow-Origin', '*')
   next()
 })
-// Which cards are revoked, and since when. Kept by no cache without asking: an old one of the two would contradict the other
-const publish = (path: string, document: () => Promise<object>) =>
-  app.get(path, async (_req, res) => {
-    const credential = await document()
-    res.type('application/vc').set('Cache-Control', 'no-cache').send(JSON.stringify(credential))
-  })
-publish(office.statusPath, () => office.status.credential())
-publish(`${office.statusPath}/dates`, () => office.status.revocationDates())
-app.use('/status', (_req, res) => void res.status(404).json({ error: 'No such list' }))
+app.get(office.statusPath, async (_req, res) => {
+  const credential = await office.status.credential()
+  res.type('application/vc').set('Cache-Control', 'public, max-age=60').send(JSON.stringify(credential))
+})
+// When a card was revoked: signed then, and only there for one that was
+app.get(`${office.statusPath}/dates/:index`, async (req, res, next) => {
+  const credential = await office.status.revocationDate(req.params.index)
+  if (!credential) return next()
+  res.type('application/vc').set('Cache-Control', 'public, max-age=60').send(JSON.stringify(credential))
+})
+app.use('/status', (_req, res) => void res.status(404).json({ error: 'Nothing here' }))
 const describe = (_req: Request, res: Response) => {
   res.set('Access-Control-Allow-Origin', '*').json({
     id: CREDENTIAL_TYPE_ID,
