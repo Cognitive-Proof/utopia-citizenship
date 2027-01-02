@@ -106,11 +106,20 @@ for (const [url, { file, type }] of Object.entries(PUBLISHED)) {
     res.sendFile(file)
   })
 }
-app.get(office.statusPath, async (_req, res) => {
-  const credential = await office.status.credential()
-  res.type('application/vc').set('Cache-Control', 'public, max-age=60').set('Access-Control-Allow-Origin', '*')
-  res.send(JSON.stringify(credential))
+// For browsers on other sites too, whatever the answer: a 404 says something as well, if they can read it
+app.use('/status', (_req, res, next) => {
+  res.set('Access-Control-Allow-Origin', '*')
+  next()
 })
+// Which cards are revoked, and since when. Kept by no cache without asking: an old one of the two would contradict the other
+const publish = (path: string, document: () => Promise<object>) =>
+  app.get(path, async (_req, res) => {
+    const credential = await document()
+    res.type('application/vc').set('Cache-Control', 'no-cache').send(JSON.stringify(credential))
+  })
+publish(office.statusPath, () => office.status.credential())
+publish(`${office.statusPath}/dates`, () => office.status.revocationDates())
+app.use('/status', (_req, res) => void res.status(404).json({ error: 'No such list' }))
 const describe = (_req: Request, res: Response) => {
   res.set('Access-Control-Allow-Origin', '*').json({
     id: CREDENTIAL_TYPE_ID,
